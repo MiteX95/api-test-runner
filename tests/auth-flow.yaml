@@ -1,0 +1,44 @@
+suite: Auth flow (DummyJSON)
+baseUrl: https://dummyjson.com
+
+# Variables available in every test of this suite as ${name}
+variables:
+  username: emilys
+  password: emilyspass
+
+tests:
+  - name: Log in and save the token
+    request:
+      method: POST
+      path: /auth/login
+      body:
+        username: "${username}"
+        password: "${password}"
+    expect:
+      status: 200
+      body:
+        username: "${username}"
+    # save: variable name -> where to find it in the response
+    save:
+      token: accessToken
+      userId: id
+
+  - name: Get the current user with the saved token
+    request:
+      method: GET
+      path: /auth/me
+      headers:
+        Authorization: "Bearer ${token}"
+    expect:
+      status: 200
+      body:
+        username: "${username}"
+
+  - name: Get the same user by the saved id
+    request:
+      method: GET
+      path: /users/${userId}
+    expect:
+      status: 200
+      body:
+        username: "${username}"

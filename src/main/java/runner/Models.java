@@ -13,6 +13,8 @@ public class Models {
     public static class Suite {
         public String suite;
         public String baseUrl;
+        /** Starting variables, usable as ${name} in every test of the suite. */
+        public Map<String, String> variables = new HashMap<>();
         public List<TestCase> tests = new ArrayList<>();
     }
 
@@ -20,6 +22,8 @@ public class Models {
         public String name;
         public Request request;
         public Expect expect;
+        /** variable name -> path in the JSON response, e.g. token: accessToken */
+        public Map<String, String> save = new HashMap<>();
     }
 
     public static class Request {

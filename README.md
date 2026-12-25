@@ -8,9 +8,12 @@ Write API tests as YAML files. The runner sends the requests, checks the respons
 
 ## Run
 ```
-mvn compile exec:java -Dexec.args="tests"
+mvn compile exec:java
 ```
-`tests` can be a folder (all `.yaml`/`.yml` files inside) or a single file.
+By default it runs everything in the `tests` folder. To run another folder or a single file:
+```
+mvn compile exec:java "-Dexec.args=tests/auth-flow.yaml"
+```
 A JSON report is saved to `reports/report.json`. Exit code is 1 if any test fails.
 
 ## Test file format
@@ -29,6 +32,30 @@ tests:
 ```
 - `expect.body` is a subset match: listed fields must match, extra fields in the response are ignored.
 
+## Variables and chaining
+```yaml
+variables:            # starting values, available in every test of the suite
+  username: emilys
+
+tests:
+  - name: Log in
+    request: { method: POST, path: /auth/login, body: { username: "${username}", password: "..." } }
+    expect: { status: 200 }
+    save:             # variable name: path in the JSON response
+      token: accessToken
+
+  - name: Use the token
+    request:
+      path: /auth/me
+      headers:
+        Authorization: "Bearer ${token}"
+```
+- `${name}` works in `path`, `headers`, request `body` and `expect.body`.
+- Response paths look like `token`, `data.user.id` or `items[0].id`.
+- Saved values are text. Inside a body, `"${id}"` stays a string.
+- Variables live for one suite. A test that uses a variable that was never set fails with a clear message.
+- Don't commit real passwords or tokens to GitHub.
+
 ## Roadmap
-- v2: variables and chaining (`${token}`), `--env` option, GitHub Actions
+- v2: environments (`--env`), GitHub Actions
 - v3: Spring Boot dashboard, Selenium web steps

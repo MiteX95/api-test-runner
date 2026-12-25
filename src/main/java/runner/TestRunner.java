@@ -1,5 +1,6 @@
 package runner;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.net.URI;
@@ -21,13 +22,18 @@ public class TestRunner {
     public Models.SuiteResult run(Models.Suite suite) {
         Models.SuiteResult result = new Models.SuiteResult();
         result.name = suite.suite;
+
+        // Variables live for one suite: each suite starts fresh.
+        Variables vars = new Variables();
+        suite.variables.forEach(vars::set);
+
         for (Models.TestCase test : suite.tests) {
-            result.results.add(runTest(suite, test));
+            result.results.add(runTest(suite, test, vars));
         }
         return result;
     }
 
-    private Models.TestResult runTest(Models.Suite suite, Models.TestCase test) {
+    private Models.TestResult runTest(Models.Suite suite, Models.TestCase test, Variables vars) {
         Models.TestResult result = new Models.TestResult();
         result.name = test.name;
         long start = System.currentTimeMillis();
@@ -36,10 +42,14 @@ public class TestRunner {
             if (test.request == null || test.request.path == null) {
                 throw new IllegalArgumentException("test needs a request with a path");
             }
-            HttpRequest request = buildRequest(suite, test.request);
+            HttpRequest request = buildRequest(suite, test.request, vars);
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             result.status = response.statusCode();
-            result.errors.addAll(Asserter.check(test.expect, response.statusCode(), response.body()));
+
+            Models.Expect expect = substituteExpect(test.expect, vars);
+            result.errors.addAll(Asserter.check(expect, response.statusCode(), response.body()));
+
+            saveVariables(test, response.body(), vars, result);
         } catch (Exception e) {
             result.errors.add("Request failed: " + e.getMessage());
         }
@@ -49,23 +59,53 @@ public class TestRunner {
         return result;
     }
 
-    private HttpRequest buildRequest(Models.Suite suite, Models.Request req) throws Exception {
-        String base = suite.baseUrl == null ? "" : suite.baseUrl;
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + req.path))
+    private HttpRequest buildRequest(Models.Suite suite, Models.Request req, Variables vars) throws Exception {
+        String base = suite.baseUrl == null ? "" : vars.substitute(suite.baseUrl);
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + vars.substitute(req.path)))
                 .timeout(Duration.ofSeconds(30));
 
         boolean hasContentType = false;
         for (Map.Entry<String, String> h : req.headers.entrySet()) {
-            builder.header(h.getKey(), h.getValue());
+            builder.header(h.getKey(), vars.substitute(h.getValue()));
             if (h.getKey().equalsIgnoreCase("Content-Type")) hasContentType = true;
         }
 
         HttpRequest.BodyPublisher body = HttpRequest.BodyPublishers.noBody();
         if (req.body != null) {
-            body = HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(req.body));
+            body = HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(vars.substitute(req.body)));
             if (!hasContentType) builder.header("Content-Type", "application/json");
         }
 
         return builder.method(req.method.toUpperCase(), body).build();
+    }
+
+    private Models.Expect substituteExpect(Models.Expect expect, Variables vars) {
+        if (expect == null) return null;
+        Models.Expect copy = new Models.Expect();
+        copy.status = expect.status;
+        copy.body = vars.substitute(expect.body);
+        return copy;
+    }
+
+    /** Stores values from the response so later tests can use them as ${name}. */
+    private void saveVariables(Models.TestCase test, String body, Variables vars, Models.TestResult result) {
+        if (test.save.isEmpty()) return;
+
+        JsonNode json;
+        try {
+            json = MAPPER.readTree(body);
+        } catch (Exception e) {
+            result.errors.add("Could not save variables: response is not valid JSON");
+            return;
+        }
+
+        for (Map.Entry<String, String> entry : test.save.entrySet()) {
+            JsonNode found = Variables.extract(json, entry.getValue());
+            if (found == null || found.isNull()) {
+                result.errors.add("Could not save '" + entry.getKey() + "': nothing found at '" + entry.getValue() + "'");
+            } else {
+                vars.set(entry.getKey(), found.isValueNode() ? found.asText() : found.toString());
+            }
+        }
     }
 }
