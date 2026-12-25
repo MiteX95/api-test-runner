@@ -1,0 +1,8 @@
+# Used with:  --env demo
+# Anything set here replaces the same setting in the test files.
+
+baseUrl: https://dummyjson.com
+
+variables:
+  username: emilys
+  password: emilyspass

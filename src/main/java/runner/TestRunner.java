@@ -25,7 +25,18 @@ public class TestRunner {
 
         // Variables live for one suite: each suite starts fresh.
         Variables vars = new Variables();
-        suite.variables.forEach(vars::set);
+        try {
+            // Starting values may refer to ${env.NAME} (a variable set on this computer).
+            for (Map.Entry<String, String> v : suite.variables.entrySet()) {
+                vars.set(v.getKey(), vars.substitute(v.getValue()));
+            }
+        } catch (IllegalArgumentException e) {
+            Models.TestResult setup = new Models.TestResult();
+            setup.name = "Suite setup";
+            setup.errors.add(e.getMessage());
+            result.results.add(setup);
+            return result;
+        }
 
         for (Models.TestCase test : suite.tests) {
             result.results.add(runTest(suite, test, vars));

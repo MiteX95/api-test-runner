@@ -36,9 +36,12 @@ public class Variables {
         StringBuilder out = new StringBuilder();
         while (m.find()) {
             String name = m.group(1);
-            String value = values.get(name);
+            boolean fromMachine = name.startsWith("env.");
+            String value = fromMachine ? System.getenv(name.substring(4)) : values.get(name);
             if (value == null) {
-                throw new IllegalArgumentException("Unknown variable ${" + name + "}");
+                throw new IllegalArgumentException(fromMachine
+                        ? "Environment variable " + name.substring(4) + " is not set on this computer"
+                        : "Unknown variable ${" + name + "}");
             }
             m.appendReplacement(out, Matcher.quoteReplacement(value));
         }

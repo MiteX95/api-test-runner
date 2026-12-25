@@ -38,6 +38,14 @@ public class Models {
         public JsonNode body;
     }
 
+    /** One file in the environments folder, e.g. environments/staging.yaml */
+    public static class Environment {
+        /** Replaces the baseUrl of every suite, if set. */
+        public String baseUrl;
+        /** Added to every suite's variables. These win over the suite's own values. */
+        public Map<String, String> variables = new HashMap<>();
+    }
+
     // ---- results (written to the JSON report) ----
 
     public static class TestResult {
