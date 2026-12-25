@@ -145,6 +145,15 @@ Restful-Booker practice API. Run it with:
 
     mvn compile exec:java "-Dexec.args=tests/restful-booker --env restful-booker"
 
+## Jar and tags
+Build with `mvn package`, then run:
+
+    java -jar target/api-test-runner.jar tests --tag smoke
+
+Tag a test with `tags: [smoke]`. Tag the steps it depends on too.
+
+Licensed under MIT.
+
 ## Roadmap
 - v2: done
 - v3: Spring Boot dashboard, Selenium web steps

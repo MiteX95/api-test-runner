@@ -36,8 +36,17 @@ public class Variables {
 
     private final Map<String, String> values = new HashMap<>();
     private final Set<String> secrets = new HashSet<>();
+    /** Values saved from a response keep their JSON type (number, boolean, ...). */
+    private final Map<String, JsonNode> typed = new HashMap<>();
+
+    /** Stores a value taken from a JSON response, remembering its type. */
+    public void set(String name, JsonNode value) {
+        set(name, value.isValueNode() ? value.asText() : value.toString());
+        typed.put(name, value);
+    }
 
     public void set(String name, String value) {
+        typed.remove(name);
         values.put(name, value);
         if (value != null && SECRET_NAME.matcher(name).find()) {
             secrets.add(value);
@@ -71,6 +80,11 @@ public class Variables {
     public JsonNode substitute(JsonNode node) {
         if (node == null) return null;
         if (node.isTextual()) {
+            // A value that is only "${name}" keeps the saved type: 7 stays a number, not "7".
+            Matcher whole = PLACEHOLDER.matcher(node.asText());
+            if (whole.matches() && typed.containsKey(whole.group(1))) {
+                return typed.get(whole.group(1)).deepCopy();
+            }
             return TextNode.valueOf(substitute(node.asText()));
         }
         if (node.isObject()) {

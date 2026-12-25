@@ -20,6 +20,8 @@ public class Models {
 
     public static class TestCase {
         public String name;
+        /** Labels used with --tag, e.g. [smoke] */
+        public List<String> tags = new ArrayList<>();
         public Request request;
         public Expect expect;
         /** variable name -> path in the JSON response, e.g. token: accessToken */

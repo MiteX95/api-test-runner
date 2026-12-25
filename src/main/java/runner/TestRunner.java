@@ -123,7 +123,7 @@ public class TestRunner {
             if (found == null || found.isNull()) {
                 result.errors.add("Could not save '" + entry.getKey() + "': nothing found at '" + entry.getValue() + "'");
             } else {
-                vars.set(entry.getKey(), found.isValueNode() ? found.asText() : found.toString());
+                vars.set(entry.getKey(), found);
             }
         }
     }

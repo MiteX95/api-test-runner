@@ -21,8 +21,14 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Run unit tests
-        run: mvn -B test
+      - name: Run unit tests and build the jar
+        run: mvn -B package
+
+      - name: Save the jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-runner-jar
+          path: target/api-test-runner.jar
 
   api-tests:
     needs: unit-tests           # API tests only run if the tool's own tests pass

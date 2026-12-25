@@ -15,12 +15,14 @@ import java.util.stream.Stream;
  * Usage: [tests-path] [--env name]
  *   tests-path  a folder or a single .yaml file (default: tests)
  *   --env name  load environments/name.yaml and apply it to every suite
+ *   --tag name  run only the tests that have this tag
  */
 public class Main {
 
     public static void main(String[] args) throws Exception {
         String testsArg = "tests";
         String envName = null;
+        String tag = null;
 
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--env")) {
@@ -29,6 +31,12 @@ public class Main {
                     System.exit(2);
                 }
                 envName = args[++i];
+            } else if (args[i].equals("--tag")) {
+                if (i + 1 >= args.length) {
+                    System.out.println("--tag needs a name, for example: --tag smoke");
+                    System.exit(2);
+                }
+                tag = args[++i];
             } else {
                 testsArg = args[i];
             }
@@ -49,6 +57,15 @@ public class Main {
         if (suites.isEmpty()) {
             System.out.println("No .yaml test files found in " + testsArg);
             System.exit(2);
+        }
+
+        if (tag != null) {
+            SuiteLoader.filterByTag(suites, tag);
+            if (suites.isEmpty()) {
+                System.out.println("No tests with tag '" + tag + "' in " + testsArg);
+                System.exit(2);
+            }
+            System.out.println("Tag: " + tag);
         }
 
         if (envName != null) {

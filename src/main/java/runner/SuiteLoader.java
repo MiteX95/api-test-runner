@@ -38,4 +38,12 @@ public class SuiteLoader {
         }
         return suites;
     }
+
+    /** Keeps only tests with this tag, and drops suites that end up empty. */
+    public static void filterByTag(List<Models.Suite> suites, String tag) {
+        for (Models.Suite suite : suites) {
+            suite.tests.removeIf(test -> test.tags.stream().noneMatch(tag::equalsIgnoreCase));
+        }
+        suites.removeIf(suite -> suite.tests.isEmpty());
+    }
 }
