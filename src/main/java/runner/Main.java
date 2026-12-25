@@ -63,6 +63,7 @@ public class Main {
 
         ReportWriter.print(results);
         ReportWriter.writeJson(results, Paths.get("reports", "report.json"));
+        ReportWriter.writeHtml(results, envName, Paths.get("reports", "report.html"));
 
         // A non-zero exit code lets CI systems (GitHub Actions etc.) fail the build.
         boolean anyFailed = results.stream().anyMatch(r -> r.failed() > 0);

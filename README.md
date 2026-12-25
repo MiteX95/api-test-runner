@@ -1,6 +1,6 @@
 # API Test Runner
 
-![API tests](https://github.com/MiteX95/api-test-runner/actions/workflows/api-tests.yml/badge.svg)
+![API tests](https://github.com/YOUR-USERNAME/api-test-runner/actions/workflows/api-tests.yml/badge.svg)
 
 Write API tests as YAML files. The runner sends the requests, checks the responses, and reports pass/fail.
 
@@ -16,7 +16,7 @@ By default it runs everything in the `tests` folder. To run another folder or a 
 ```
 mvn compile exec:java "-Dexec.args=tests/dummyjson/auth-flow.yaml"
 ```
-A JSON report is saved to `reports/report.json`. Exit code is 1 if any test fails.
+Two reports are saved: `reports/report.html` (open it in a browser, easy to share) and `reports/report.json`. Exit code is 1 if any test fails.
 
 To run against an environment:
 ```
@@ -63,6 +63,23 @@ tests:
 - Variables live for one suite. A test that uses a variable that was never set fails with a clear message.
 - Don't commit real passwords or tokens to GitHub.
 
+## More checks
+Besides `status` and `body`, `expect` supports:
+```yaml
+    expect:
+      status: 200
+      maxTime: 500                      # response must arrive within 500 ms
+      headers:
+        Content-Type: application/json  # header value must contain this text
+      fields:                           # the field must exist and have this type
+        id: number
+        title: string
+        tags: array
+        author.name: string             # paths like data.user.id or items[0].id work
+```
+- Types: `string`, `number`, `boolean`, `array`, `object`, `null`, and `exists` (any value, including null).
+- `fields` is useful when the value changes on every call (ids, dates, tokens) but the shape must stay the same.
+
 ## Environments
 An environment is a YAML file in the `environments` folder, selected with `--env name`:
 ```yaml
@@ -93,7 +110,7 @@ environments/
 ## Continuous integration
 `.github/workflows/api-tests.yml` runs every test folder on each push to `main`, on pull requests, and on demand
 (Actions tab > API tests > Run workflow). Each folder runs as its own job with its matching environment,
-and the JSON report is attached to the run as a downloadable artifact.
+and the reports (HTML and JSON) are attached to the run as a downloadable artifact.
 
 To add a new API: create `tests/<name>/`, `environments/<name>.yaml`, and add `<name>` to the `matrix.suite` list in the workflow.
 

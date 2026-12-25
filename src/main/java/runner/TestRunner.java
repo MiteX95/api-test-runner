@@ -54,11 +54,13 @@ public class TestRunner {
                 throw new IllegalArgumentException("test needs a request with a path");
             }
             HttpRequest request = buildRequest(suite, test.request, vars);
+            long sentAt = System.nanoTime();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            long responseMillis = (System.nanoTime() - sentAt) / 1_000_000;
             result.status = response.statusCode();
 
             Models.Expect expect = substituteExpect(test.expect, vars);
-            result.errors.addAll(Asserter.check(expect, response.statusCode(), response.body()));
+            result.errors.addAll(Asserter.check(expect, response.statusCode(), response.body(), response.headers(), responseMillis));
 
             saveVariables(test, response.body(), vars, result);
         } catch (Exception e) {
@@ -94,6 +96,11 @@ public class TestRunner {
         if (expect == null) return null;
         Models.Expect copy = new Models.Expect();
         copy.status = expect.status;
+        copy.maxTime = expect.maxTime;
+        copy.fields.putAll(expect.fields);
+        for (Map.Entry<String, String> h : expect.headers.entrySet()) {
+            copy.headers.put(h.getKey(), vars.substitute(h.getValue()));
+        }
         copy.body = vars.substitute(expect.body);
         return copy;
     }

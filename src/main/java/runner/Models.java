@@ -35,6 +35,12 @@ public class Models {
 
     public static class Expect {
         public Integer status;
+        /** Maximum response time in milliseconds. */
+        public Long maxTime;
+        /** Header name -> text the header value must contain (case-insensitive). */
+        public Map<String, String> headers = new HashMap<>();
+        /** Path in the JSON response -> type: string, number, boolean, array, object, null or exists. */
+        public Map<String, String> fields = new HashMap<>();
         public JsonNode body;
     }
 

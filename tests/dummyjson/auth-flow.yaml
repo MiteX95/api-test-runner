@@ -16,6 +16,13 @@ tests:
         password: "${password}"
     expect:
       status: 200
+      maxTime: 3000
+      headers:
+        Content-Type: application/json
+      fields:
+        accessToken: string
+        refreshToken: string
+        id: number
       body:
         username: "${username}"
     # save: variable name -> where to find it in the response
