@@ -6,10 +6,15 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Holds the variables of one suite and does two jobs:
@@ -23,10 +28,20 @@ public class Variables {
     private static final Pattern PATH_PART = Pattern.compile("^([^\\[]*)((\\[\\d+])*)$");
     private static final Pattern INDEX = Pattern.compile("\\[(\\d+)]");
 
+    // Variables whose name looks like a secret get their value hidden in reports.
+    private static final Pattern SECRET_NAME =
+            Pattern.compile("token|secret|passw|api[_-]?key|credential|authorization", Pattern.CASE_INSENSITIVE);
+    private static final int MIN_SECRET_LENGTH = 4;
+    private static final String MASK = "***";
+
     private final Map<String, String> values = new HashMap<>();
+    private final Set<String> secrets = new HashSet<>();
 
     public void set(String name, String value) {
         values.put(name, value);
+        if (value != null && SECRET_NAME.matcher(name).find()) {
+            secrets.add(value);
+        }
     }
 
     /** Replaces every ${name} in the text. Throws if a variable has no value yet. */
@@ -42,6 +57,9 @@ public class Variables {
                 throw new IllegalArgumentException(fromMachine
                         ? "Environment variable " + name.substring(4) + " is not set on this computer"
                         : "Unknown variable ${" + name + "}");
+            }
+            if (fromMachine) {
+                secrets.add(value); // anything read from the computer's environment counts as secret
             }
             m.appendReplacement(out, Matcher.quoteReplacement(value));
         }
@@ -66,6 +84,20 @@ public class Variables {
             return copy;
         }
         return node;
+    }
+
+    /** Replaces every known secret value in the text with ***, so reports never show it. */
+    public String redact(String text) {
+        if (text == null) return null;
+        List<String> longestFirst = secrets.stream()
+                .filter(s -> s.length() >= MIN_SECRET_LENGTH)
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .collect(Collectors.toList());
+        String result = text;
+        for (String secret : longestFirst) {
+            result = result.replace(secret, MASK);
+        }
+        return result;
     }
 
     /** Finds a value in a JSON document. Path examples: "token", "data.user.id", "items[0].id". */

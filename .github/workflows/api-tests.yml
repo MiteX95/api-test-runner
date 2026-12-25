@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:   # adds a "Run workflow" button in the Actions tab
 
+permissions:
+  contents: read   # the workflow only needs to read the repo
+
 jobs:
   api-tests:
     runs-on: ubuntu-latest

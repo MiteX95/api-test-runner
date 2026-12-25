@@ -68,6 +68,7 @@ public class TestRunner {
         }
 
         result.millis = System.currentTimeMillis() - start;
+        result.errors.replaceAll(vars::redact);   // never let a secret reach the console or the reports
         result.passed = result.errors.isEmpty();
         return result;
     }

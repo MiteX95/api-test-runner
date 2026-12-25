@@ -2,3 +2,8 @@ target/
 reports/
 .idea/
 *.iml
+
+# local secrets, never commit these
+.env
+.env.*
+*.secret

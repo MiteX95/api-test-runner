@@ -122,6 +122,16 @@ Secrets for real APIs go in the repo's Settings > Secrets and variables > Action
         run: mvn -B compile exec:java "-Dexec.args=tests/staging --env staging"
 ```
 
+## Security
+- **Secrets are hidden in reports.** Failure messages often print the actual response value. Before anything is shown or saved,
+  these values are replaced with `***`: anything read through `${env.NAME}`, and any variable whose name contains
+  `token`, `secret`, `passw`, `api_key`, `credential` or `authorization` (including values saved with `save:`).
+  Values shorter than 4 characters are not hidden.
+- Keep real passwords out of the YAML files. Use `${env.NAME}` locally and repository secrets in GitHub Actions.
+- The workflow only has read access to the repo (`permissions: contents: read`).
+- Dependabot opens pull requests when Jackson or a GitHub Action has an update.
+- Only run test files you wrote or trust: a test file can make the runner call any URL.
+
 ## Roadmap
 - v2: done
 - v3: Spring Boot dashboard, Selenium web steps
