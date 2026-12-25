@@ -1,0 +1,35 @@
+suite: Posts API
+baseUrl: https://jsonplaceholder.typicode.com
+
+tests:
+  - name: Get a single post
+    request:
+      method: GET
+      path: /posts/1
+    expect:
+      status: 200
+      body:
+        id: 1
+        userId: 1
+
+  - name: Create a post
+    request:
+      method: POST
+      path: /posts
+      headers:
+        Content-Type: application/json
+      body:
+        title: "Hello"
+        body: "Test post"
+        userId: 1
+    expect:
+      status: 201
+      body:
+        title: "Hello"
+
+  - name: Post that does not exist
+    request:
+      method: GET
+      path: /posts/99999
+    expect:
+      status: 404
