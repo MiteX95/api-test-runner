@@ -1,0 +1,3 @@
+# Used with:  --env jsonplaceholder
+
+baseUrl: https://jsonplaceholder.typicode.com

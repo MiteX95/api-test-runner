@@ -1,4 +1,4 @@
-# Used with:  --env demo
+# Used with:  --env dummyjson
 # Anything set here replaces the same setting in the test files.
 
 baseUrl: https://dummyjson.com
