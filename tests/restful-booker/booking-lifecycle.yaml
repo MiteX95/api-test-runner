@@ -1,0 +1,91 @@
+suite: Restful-Booker booking lifecycle
+baseUrl: https://restful-booker.herokuapp.com
+
+variables:
+  username: admin
+  password: password123   # public demo login from the API's own docs
+
+tests:
+  - name: API is up
+    request: { path: /ping }
+    expect: { status: 201 }
+
+  - name: Wrong password gives no token
+    request:
+      method: POST
+      path: /auth
+      body: { username: admin, password: not-the-password }
+    expect:
+      status: 200          # quirk of this API: bad login still returns 200
+      fields: { reason: string }
+
+  - name: Log in
+    request:
+      method: POST
+      path: /auth
+      body: { username: "${username}", password: "${password}" }
+    expect:
+      status: 200
+      fields: { token: string }
+    save: { token: token }
+
+  - name: Create a booking
+    request:
+      method: POST
+      path: /booking
+      headers: { Accept: application/json }
+      body:
+        firstname: Test
+        lastname: Runner
+        totalprice: 150
+        depositpaid: true
+        bookingdates: { checkin: "2027-01-10", checkout: "2027-01-15" }
+        additionalneeds: Breakfast
+    expect:
+      status: 200
+      fields: { bookingid: number }
+      body:
+        booking: { firstname: Test, totalprice: 150 }
+    save: { bookingId: bookingid }
+
+  - name: Read the booking
+    request:
+      path: /booking/${bookingId}
+      headers: { Accept: application/json }
+    expect:
+      status: 200
+      maxTime: 5000
+      body:
+        firstname: Test
+        bookingdates: { checkin: "2027-01-10" }
+
+  - name: Update without a token is refused
+    request:
+      method: PATCH
+      path: /booking/${bookingId}
+      headers: { Accept: application/json }
+      body: { firstname: Intruder }
+    expect: { status: 403 }
+
+  - name: Update with the token
+    request:
+      method: PATCH
+      path: /booking/${bookingId}
+      headers:
+        Accept: application/json
+        Cookie: "token=${token}"
+      body: { firstname: Updated }
+    expect:
+      status: 200
+      body: { firstname: Updated, lastname: Runner }
+
+  - name: Delete the booking
+    request:
+      method: DELETE
+      path: /booking/${bookingId}
+      headers: { Cookie: "token=${token}" }
+    expect: { status: 201 }   # quirk: delete answers 201 Created
+
+  - name: Deleted booking is gone
+    request: { path: "/booking/${bookingId}" }
+    expect: { status: 404 }

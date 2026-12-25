@@ -139,6 +139,12 @@ They need no internet. In GitHub Actions they run first, and the API tests only 
 - Dependabot opens pull requests when Jackson or a GitHub Action has an update.
 - Only run test files you wrote or trust: a test file can make the runner call any URL.
 
+## Real-world example
+`tests/restful-booker` covers login, create, read, update and delete on the public
+Restful-Booker practice API. Run it with:
+
+    mvn compile exec:java "-Dexec.args=tests/restful-booker --env restful-booker"
+
 ## Roadmap
 - v2: done
 - v3: Spring Boot dashboard, Selenium web steps
