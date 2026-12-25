@@ -122,6 +122,13 @@ Secrets for real APIs go in the repo's Settings > Secrets and variables > Action
         run: mvn -B compile exec:java "-Dexec.args=tests/staging --env staging"
 ```
 
+## Unit tests
+The tool's own logic (assertions, variables, secret hiding, YAML loading, and a full run against a small local server) is covered by JUnit tests:
+```
+mvn test
+```
+They need no internet. In GitHub Actions they run first, and the API tests only start if they pass.
+
 ## Security
 - **Secrets are hidden in reports.** Failure messages often print the actual response value. Before anything is shown or saved,
   these values are replaced with `***`: anything read through `${env.NAME}`, and any variable whose name contains

@@ -10,7 +10,22 @@ permissions:
   contents: read   # the workflow only needs to read the repo
 
 jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run unit tests
+        run: mvn -B test
+
   api-tests:
+    needs: unit-tests           # API tests only run if the tool's own tests pass
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false          # one failing suite must not hide the result of the other
