@@ -1,6 +1,6 @@
 # API Test Runner
 
-![API tests](https://github.com/YOUR-USERNAME/api-test-runner/actions/workflows/api-tests.yml/badge.svg)
+![API tests](https://github.com/MiteX95/api-test-runner/actions/workflows/api-tests.yml/badge.svg)
 
 Write API tests as YAML files. The runner sends the requests, checks the responses, and reports pass/fail.
 
